@@ -16,16 +16,18 @@ final _resultsProvider = Provider<List<SearchResult>>((ref) {
 
   final results = <SearchResult>[];
 
-  // 1) آيات (في النسخة التجريبية: الآيات المحمّلة — النهائية: FTS5 على 6236 آية)
-  for (final v in VerseData.verses) {
-    if (normalizeArabic(v.text).contains(q) ||
-        normalizeArabic(v.surahName).contains(q)) {
+  // 1) آيات — البحث على الفهرس المطبَّع مسبقاً (6236 آية)
+  for (final iv in VerseData.searchIndex) {
+    if (iv.normText.contains(q) || iv.normSurah.contains(q)) {
+      final v = iv.verse;
       results.add(SearchResult(
         kind: SearchResultKind.verse,
         title: v.text,
         subtitle: '${v.surahName} • ${toArabicDigits(v.ayah)} • صفحة ${toArabicDigits(v.page)}',
         verse: v,
       ));
+      // نكتفي بأول 60 نتيجة نهائية — لا داعي لمواصلة المسح بعدها
+      if (results.length >= 60) break;
     }
   }
 

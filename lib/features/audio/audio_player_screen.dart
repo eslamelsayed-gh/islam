@@ -29,7 +29,7 @@ class AudioPlayerScreen extends ConsumerWidget {
     final current = audio.current;
     // الآية التالية في قائمة التشغيل التجريبية
     final playlist = VerseData.playable;
-    final idx = current == null ? -1 : playlist.indexWhere((v) => v.key == current.key);
+    final idx = current == null ? -1 : VerseData.indexOfKey(current.key);
     final nextVerse = (idx >= 0 && idx < playlist.length - 1) ? playlist[idx + 1] : null;
 
     return Scaffold(
@@ -44,8 +44,8 @@ class AudioPlayerScreen extends ConsumerWidget {
               height: 150,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: gold.withOpacity(0.5), width: 2),
-                color: gold.withOpacity(0.06),
+                border: Border.all(color: gold.withValues(alpha: 0.5), width: 2),
+                color: gold.withValues(alpha: 0.06),
               ),
               child: Center(
                 child: audio.playing
@@ -79,7 +79,7 @@ class AudioPlayerScreen extends ConsumerWidget {
                     ? audio.duration.inSeconds.toDouble()
                     : 1,
                 activeColor: accent,
-                inactiveColor: accent.withOpacity(0.2),
+                inactiveColor: accent.withValues(alpha: 0.2),
                 onChanged: (v) => notifier.seek(Duration(seconds: v.toInt())),
               ),
             ),
@@ -108,7 +108,7 @@ class AudioPlayerScreen extends ConsumerWidget {
                     shape: BoxShape.circle,
                     color: accent,
                     boxShadow: [
-                      BoxShadow(color: accent.withOpacity(0.4), blurRadius: 16),
+                      BoxShadow(color: accent.withValues(alpha: 0.4), blurRadius: 16),
                     ],
                   ),
                   child: IconButton(
@@ -190,7 +190,7 @@ class AudioPlayerScreen extends ConsumerWidget {
                     child: FilterChip(
                       selected: audio.sleepMinutes == m,
                       label: Text(m == 0 ? 'إيقاف' : toArabicDigits(m)),
-                      selectedColor: gold.withOpacity(0.3),
+                      selectedColor: gold.withValues(alpha: 0.3),
                       onSelected: (_) => notifier.setSleepTimer(m),
                     ),
                   ),

@@ -27,6 +27,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/data/tafsir_saadi.json
 
 flutter_launcher_icons:
   android: true

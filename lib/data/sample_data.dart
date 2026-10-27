@@ -1,5 +1,12 @@
-/// البيانات التجريبية: فهرس السور + آيات حقيقية للصفحات التجريبية
-/// النسخة الإنتاجية تستبدل هذا بقاعدة بيانات SQLite مضمّنة (604 صفحات)
+/// بيانات التطبيق: فهرس السور (114) + فهرس الآيات المبني مرة واحدة + التفسير.
+/// نصوص الآيات تأتي من lib/data/quran_texts.dart (مولَّد آلياً ومُتحقَّق منه)،
+/// والتفسير من assets/data/tafsir_saadi.json (يُحمَّل عند الإقلاع).
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../core/utils/arabic.dart';
 import 'models.dart';
 import 'quran_texts.dart';
 
@@ -147,40 +154,121 @@ class SurahData {
   }
 }
 
+/// عنصر فهرس البحث: الآية مع نصّها المطبَّع محسوباً مرة واحدة فقط.
+class IndexedVerse {
+  final Verse verse;
+  final String normText;
+  final String normSurah;
+  const IndexedVerse(this.verse, this.normText, this.normSurah);
+}
+
+/// فهرس الآيات. كل البنى أدناه `static final` أي تُبنى كسولاً مرة واحدة عند
+/// أول استخدام، وبعدها تكون كل عمليات الوصول O(1) (باستثناء البحث النصي).
 class VerseData {
   VerseData._();
 
-  /// الآيات من الملف الموثق المولَّد من api.quran.com (انظر quran_texts.dart)
-  static List<Verse> get verses => [
-        for (final q in kQuranVerses)
-          Verse(
-            surahId: q.surah,
-            ayah: q.ayah,
-            page: q.page,
-            text: q.text,
-            surahName: SurahData.byId(q.surah).nameAr,
-          ),
-      ];
+  /// كل الآيات بالترتيب المصحفي (قائمة غير قابلة للتعديل).
+  static final List<Verse> _all = List<Verse>.unmodifiable(<Verse>[
+    for (final q in kQuranVerses)
+      Verse(
+        surahId: q.surah,
+        ayah: q.ayah,
+        page: q.page,
+        text: q.text,
+        surahName: SurahData.byId(q.surah).nameAr,
+      ),
+  ]);
 
-  static Verse? byKey(String key) {
-    for (final v in verses) {
-      if (v.key == key) return v;
+  /// «سورة:آية» → الآية.
+  static final Map<String, Verse> _byKey = <String, Verse>{
+    for (final v in _all) v.key: v,
+  };
+
+  /// «سورة:آية» → موضعها في القائمة (للتالي/السابق في التشغيل).
+  static final Map<String, int> _indexByKey = <String, int>{
+    for (var i = 0; i < _all.length; i++) _all[i].key: i,
+  };
+
+  /// رقم الصفحة → آياتها بالترتيب.
+  static final Map<int, List<Verse>> _byPage = _buildPageIndex();
+
+  static Map<int, List<Verse>> _buildPageIndex() {
+    final tmp = <int, List<Verse>>{};
+    for (final v in _all) {
+      (tmp[v.page] ??= <Verse>[]).add(v);
     }
-    return null;
+    return <int, List<Verse>>{
+      for (final e in tmp.entries) e.key: List<Verse>.unmodifiable(e.value),
+    };
   }
 
-  static List<Verse> byPage(int page) =>
-      verses.where((v) => v.page == page).toList();
+  /// فهرس البحث (تطبيع النصوص يتم مرة واحدة بدل كل ضغطة مفتاح).
+  static final List<IndexedVerse> _searchIndex = List<IndexedVerse>.unmodifiable(
+    <IndexedVerse>[
+      for (final v in _all)
+        IndexedVerse(v, normalizeArabic(v.text), normalizeArabic(v.surahName)),
+    ],
+  );
 
-  static List<Verse> get playable => verses;
+  /// عدد الآيات المحمّلة (6236 في النسخة الكاملة).
+  static int get count => _all.length;
+
+  static List<Verse> get verses => _all;
+
+  static List<Verse> get playable => _all;
+
+  static List<IndexedVerse> get searchIndex => _searchIndex;
+
+  /// O(1)
+  static Verse? byKey(String key) => _byKey[key];
+
+  /// O(1) — قائمة فارغة إن لم تكن للصفحة آيات.
+  static List<Verse> byPage(int page) => _byPage[page] ?? const <Verse>[];
+
+  /// موضع الآية في [verses] أو -1. O(1)
+  static int indexOfKey(String key) => _indexByKey[key] ?? -1;
+
+  /// يبني كل الفهارس مسبقاً (يُستدعى بعد ظهور أول إطار لتفادي بطء أول بحث).
+  static void warmUp() {
+    if (_all.isEmpty ||
+        _byKey.isEmpty ||
+        _indexByKey.isEmpty ||
+        _byPage.isEmpty ||
+        _searchIndex.isEmpty) {
+      debugPrint('تحذير: فهرس الآيات فارغ — تحقق من lib/data/quran_texts.dart');
+    }
+  }
 }
 
+/// تفسير السعدي — يُحمَّل مرة واحدة من الأصول عند الإقلاع (انظر main.dart).
 class TafsirData {
   TafsirData._();
 
-  /// تفسير السعدي الأصلي — يُملأ آلياً من المصدر الرسمي api.quran.com (91)
-  /// عبر: python3 tool/generate_quran_data.py
-  static String? get(String verseKey) => kSaadiTafsir[verseKey];
+  static Map<String, String> _data = const <String, String>{};
+
+  static bool get isLoaded => _data.isNotEmpty;
+
+  static int get count => _data.length;
+
+  static Future<void> load() async {
+    try {
+      final raw = await rootBundle.loadString('assets/data/tafsir_saadi.json');
+      _data = await compute(_decodeTafsir, raw);
+    } catch (e) {
+      debugPrint('تعذّر تحميل التفسير: $e');
+      _data = const <String, String>{};
+    }
+  }
+
+  static String? get(String verseKey) {
+    final t = _data[verseKey];
+    return (t == null || t.isEmpty) ? null : t;
+  }
+}
+
+Map<String, String> _decodeTafsir(String raw) {
+  final decoded = jsonDecode(raw) as Map<String, dynamic>;
+  return decoded.map((k, v) => MapEntry(k, v as String));
 }
 
 class Reciters {

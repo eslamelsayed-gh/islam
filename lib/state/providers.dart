@@ -194,7 +194,7 @@ class KhatmahNotifier extends StateNotifier<Khatmah?> {
       title: k.title,
       startDateMs: k.startDateMs,
       targetDateMs: k.targetDateMs,
-      pagesRead: (k.pagesRead + n).clamp(0.0, 604.0),
+      pagesRead: (k.pagesRead + n).clamp(0, 604),
       active: k.active,
     );
     _persist();
@@ -377,7 +377,7 @@ class AudioNotifier extends StateNotifier<AudioState> {
     final current = state.current;
     if (current == null) return;
     final list = VerseData.playable;
-    final i = list.indexWhere((v) => v.key == current.key);
+    final i = VerseData.indexOfKey(current.key);
     if (i >= 0 && i < list.length - 1) {
       await playVerse(list[i + 1]);
     } else {
@@ -389,7 +389,7 @@ class AudioNotifier extends StateNotifier<AudioState> {
     final current = state.current;
     if (current == null) return;
     final list = VerseData.playable;
-    final i = list.indexWhere((v) => v.key == current.key);
+    final i = VerseData.indexOfKey(current.key);
     if (i > 0) {
       await playVerse(list[i - 1]);
     } else {

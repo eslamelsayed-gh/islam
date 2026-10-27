@@ -15,13 +15,22 @@ void main() {
     });
 
     test('يوحّد الهمزات والألف المقصورة والتاء المربوطة', () {
-      expect(normalizeArabic('إِلَٰه'), 'الاه');
+      expect(normalizeArabic('إِلَٰه'), 'اله');
       expect(normalizeArabic('إلى'), 'الي');
       expect(normalizeArabic('الرحمة'), 'الرحمه');
     });
 
     test('يحوّل الأرقام العربية إلى لاتينية', () {
       expect(normalizeArabic('١١٢'), '112');
+    });
+
+    test('يزيل علامات الوقف والرموز القرآنية الصغيرة ويضغط المسافات', () {
+      expect(
+        normalizeArabic('لَا رَيْبَ ۛ فِيهِ ۛ هُدًى'),
+        'لا ريب فيه هدي',
+      );
+      expect(normalizeArabic('لَّهُۥ'), 'له');
+      expect(normalizeArabic('وَبِٱلْـَٔاخِرَةِ'), 'وبالاخره');
     });
 
     test('«الكرسي» يطابق «ٱلْكُرْسِيُّ» — قلب حالة الاستخدام', () {
